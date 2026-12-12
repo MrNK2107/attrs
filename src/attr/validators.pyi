@@ -6,7 +6,6 @@ from typing import (
     Container,
     ContextManager,
     Iterable,
-    Mapping,
     Match,
     Pattern,
     TypeVar,
@@ -23,10 +22,6 @@ _T3 = TypeVar("_T3")
 _T4 = TypeVar("_T4")
 _T5 = TypeVar("_T5")
 _T6 = TypeVar("_T6")
-_I = TypeVar("_I", bound=Iterable)
-_K = TypeVar("_K")
-_V = TypeVar("_V")
-_M = TypeVar("_M", bound=Mapping)
 
 def set_disabled(run: bool) -> None: ...
 def get_disabled() -> bool: ...
@@ -64,22 +59,27 @@ def matches_re(
     flags: int = ...,
     func: Callable[[AnyStr, AnyStr, int], Match[AnyStr] | None] | None = ...,
 ) -> _ValidatorType[AnyStr]: ...
+
+# The sub-validators of deep_iterable/deep_mapping are typed as
+# _ValidatorArgType[Any] and the result as _ValidatorType[Any]: mypy
+# solves the sub-validator type variables to Never when a heterogeneous
+# list of validators is passed (issue #1244).
 def deep_iterable(
-    member_validator: _ValidatorArgType[_T],
-    iterable_validator: _ValidatorArgType[_I] | None = ...,
-) -> _ValidatorType[_I]: ...
+    member_validator: _ValidatorArgType[Any],
+    iterable_validator: _ValidatorArgType[Any] | None = ...,
+) -> _ValidatorType[Any]: ...
 @overload
 def deep_mapping(
-    key_validator: _ValidatorArgType[_K],
-    value_validator: _ValidatorArgType[_V] | None = ...,
-    mapping_validator: _ValidatorArgType[_M] | None = ...,
-) -> _ValidatorType[_M]: ...
+    key_validator: _ValidatorArgType[Any],
+    value_validator: _ValidatorArgType[Any] | None = ...,
+    mapping_validator: _ValidatorArgType[Any] | None = ...,
+) -> _ValidatorType[Any]: ...
 @overload
 def deep_mapping(
-    key_validator: _ValidatorArgType[_K] | None = ...,
-    value_validator: _ValidatorArgType[_V] = ...,
-    mapping_validator: _ValidatorArgType[_M] | None = ...,
-) -> _ValidatorType[_M]: ...
+    key_validator: _ValidatorArgType[Any] | None = ...,
+    value_validator: _ValidatorArgType[Any] = ...,
+    mapping_validator: _ValidatorArgType[Any] | None = ...,
+) -> _ValidatorType[Any]: ...
 def is_callable() -> _ValidatorType[_T]: ...
 def lt(val: _T) -> _ValidatorType[_T]: ...
 def le(val: _T) -> _ValidatorType[_T]: ...

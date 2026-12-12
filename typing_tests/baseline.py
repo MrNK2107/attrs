@@ -211,6 +211,18 @@ class Validated2:
             [attrs.validators.instance_of(tuple)],
         ),
     )
+    a4: list[str] = attrs.field(
+        validator=attrs.validators.deep_iterable(
+            member_validator=[
+                attrs.validators.instance_of(str),
+                attrs.validators.min_len(1),
+            ],
+            iterable_validator=[
+                attrs.validators.instance_of(list),
+                attrs.validators.min_len(1),
+            ],
+        ),
+    )
     b: list[C] = attrs.field(
         validator=attrs.validators.deep_iterable(
             attrs.validators.instance_of(C)
@@ -243,6 +255,18 @@ class Validated2:
             key_validator=[attrs.validators.instance_of(C)],
             value_validator=[attrs.validators.instance_of(C)],
             mapping_validator=[attrs.validators.instance_of(dict)],
+        ),
+    )
+    d5: dict[str, int] = attrs.field(
+        validator=attrs.validators.deep_mapping(
+            key_validator=[
+                attrs.validators.instance_of(str),
+                attrs.validators.min_len(1),
+            ],
+            value_validator=[
+                attrs.validators.instance_of(int),
+                attrs.validators.min_len(0),
+            ],
         ),
     )
     e: str = attrs.field(

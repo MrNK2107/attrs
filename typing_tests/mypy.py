@@ -72,6 +72,19 @@ class Validated:
             [attr.validators.instance_of(tuple)],
         ),
     )
+    a4 = attr.ib(
+        type=List[str],
+        validator=attr.validators.deep_iterable(
+            member_validator=[
+                attr.validators.instance_of(str),
+                attr.validators.min_len(1),
+            ],
+            iterable_validator=[
+                attr.validators.instance_of(list),
+                attr.validators.min_len(1),
+            ],
+        ),
+    )
     b = attr.ib(
         type=List[C],
         validator=attr.validators.deep_iterable(
@@ -108,5 +121,18 @@ class Validated:
             key_validator=[attr.validators.instance_of(C)],
             value_validator=[attr.validators.instance_of(C)],
             mapping_validator=[attr.validators.instance_of(dict)],
+        ),
+    )
+    d5 = attr.ib(
+        type=Dict[str, int],
+        validator=attr.validators.deep_mapping(
+            key_validator=[
+                attr.validators.instance_of(str),
+                attr.validators.min_len(1),
+            ],
+            value_validator=[
+                attr.validators.instance_of(int),
+                attr.validators.min_len(0),
+            ],
         ),
     )
