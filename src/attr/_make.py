@@ -1018,31 +1018,54 @@ class _ClassBuilder:
         # compiler will bake a reference to the class in the method itself
         # as `method.__closure__`.  Since we replace the class with a
         # clone, we rewrite these references so it keeps working.
+        #
+        # When a method is wrapped by a decorator, the original function lives
+        # inside the wrapper's closure rather than directly on the class.
+        # We therefore walk the closure graph iteratively to find and update
+        # every cell that still holds the pre-slots class.
+        # See <https://github.com/python-attrs/attrs/issues/1038>.
+        def _rewrite_closure_cells(func):
+            """
+            Walk the closure graph of *func* and replace every cell that holds
+            ``self._cls`` with *cls*.  Follows callable cell contents so that
+            decorated methods (whose original function lives inside the
+            decorator's closure) are covered.  Uses a ``seen`` set to handle
+            cycles safely.
+            """
+            seen: set[int] = set()
+            queue = [func]
+            while queue:
+                current = queue.pop()
+                if id(current) in seen:
+                    continue
+                seen.add(id(current))
+                cells = getattr(current, "__closure__", None)
+                if not cells:
+                    continue
+                for cell in cells:
+                    try:
+                        contents = cell.cell_contents
+                    except ValueError:
+                        # Empty cell — skip.
+                        continue
+                    if contents is self._cls:
+                        cell.cell_contents = cls
+                    elif callable(contents):
+                        queue.append(contents)
+
         for item in itertools.chain(
             cls.__dict__.values(), additional_closure_functions_to_update
         ):
             if isinstance(item, (classmethod, staticmethod)):
                 # Class- and staticmethods hide their functions inside.
                 # These might need to be rewritten as well.
-                closure_cells = getattr(item.__func__, "__closure__", None)
+                _rewrite_closure_cells(item.__func__)
             elif isinstance(item, property):
                 # Workaround for property `super()` shortcut (PY3-only).
                 # There is no universal way for other descriptors.
-                closure_cells = getattr(item.fget, "__closure__", None)
+                _rewrite_closure_cells(item.fget)
             else:
-                closure_cells = getattr(item, "__closure__", None)
-
-            if not closure_cells:  # Catch None or the empty list.
-                continue
-            for cell in closure_cells:
-                try:
-                    match = cell.cell_contents is self._cls
-                except ValueError:  # noqa: PERF203
-                    # ValueError: Cell is empty
-                    pass
-                else:
-                    if match:
-                        cell.cell_contents = cls
+                _rewrite_closure_cells(item)
         return cls
 
     def add_repr(self, ns):

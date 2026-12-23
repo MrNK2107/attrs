@@ -558,6 +558,35 @@ class TestClosureCellRewriting:
 
         assert 42 == Child.create(42, 0).method()
 
+    def test_method_decorator_super(self, slots):
+        """
+        A method decorated by a plain wrapper function can still call super()
+        without arguments after the class is slotted.
+
+        Regression test for <https://github.com/python-attrs/attrs/issues/1038>.
+        """
+
+        def decorator(method):
+            def wrapped(self, *args, **kwargs):
+                return method(self, *args, **kwargs)
+
+            return wrapped
+
+        @attrs.define(slots=slots)
+        class Base:
+            x: int
+
+            def method(self):
+                return self.x
+
+        @attrs.define(slots=slots)
+        class Child(Base):
+            @decorator
+            def method(self):
+                return super().method() + 1
+
+        assert Child(x=10).method() == 11
+
 
 @pytest.mark.skipif(PYPY, reason="__slots__ only block weakref on CPython")
 def test_not_weakrefable():
